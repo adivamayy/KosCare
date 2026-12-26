@@ -1,0 +1,67 @@
+import type { z } from "zod";
+
+import {
+  complaintDetailSchema,
+  complaintListSchema,
+  createdComplaintSchema,
+  type CreateComplaintInput,
+} from "./contract";
+import { ComplaintError } from "./errors";
+
+const TIMEOUT_MS = 15_000;
+
+/** Memanggil backend dan membuka bungkus { data } sesuai PRD bab 15.1. */
+async function request<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  init?: RequestInit,
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      ...init,
+    });
+  } catch {
+    throw new ComplaintError(0);
+  }
+
+  if (!response.ok) throw new ComplaintError(response.status);
+
+  const body = await response.json().catch(() => null);
+  const parsed = schema.safeParse(body?.data);
+  if (!parsed.success) {
+    // Bentuk respons berbeda dari contract.ts. Detailnya untuk developer.
+    console.error(`Respons ${path} tidak sesuai kontrak`, parsed.error.issues);
+    throw new ComplaintError(500);
+  }
+  return parsed.data;
+}
+
+export function listComplaints(cursor?: string) {
+  const query = new URLSearchParams({ limit: "50" });
+  if (cursor) query.set("cursor", cursor);
+  return request(`/api/complaints?${query}`, complaintListSchema);
+}
+
+export function getComplaint(id: string) {
+  return request(
+    `/api/complaints/${encodeURIComponent(id)}`,
+    complaintDetailSchema,
+  );
+}
+
+export function createComplaint(
+  input: CreateComplaintInput,
+  idempotencyKey: string,
+) {
+  return request("/api/complaints", createdComplaintSchema, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify(input),
+  });
+}
