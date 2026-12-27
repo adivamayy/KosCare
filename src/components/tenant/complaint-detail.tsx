@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useCallback } from "react";
 
 import { ComplaintTimeline } from "@/components/tenant/complaint-timeline";
+import { ResolutionPanel } from "@/components/tenant/resolution-panel";
 import {
   CardSkeletons,
   ErrorState,
@@ -61,6 +62,10 @@ function DetailView({ id }: { id: string }) {
               {data.description}
             </p>
           </div>
+
+          {data.status === "AWAITING_CONFIRMATION" && (
+            <ResolutionPanel complaintId={data.id} onProcessed={retry} />
+          )}
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-y py-4 text-sm">
             <dt className="text-muted-foreground">Kategori</dt>

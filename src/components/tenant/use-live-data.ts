@@ -16,13 +16,19 @@ export function useLiveData<T>(load: () => Promise<T>) {
   const [error, setError] = useState<ComplaintError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const inFlight = useRef(false);
+  const needsRerun = useRef(false);
   const stopped = useRef(false);
 
   const refresh = useCallback(async () => {
+    // Permintaan yang sedang berjalan bisa membawa data lama, jadi ulangi setelahnya.
+    needsRerun.current = inFlight.current;
     if (inFlight.current) return;
     inFlight.current = true;
     try {
-      setData(await load());
+      do {
+        needsRerun.current = false;
+        setData(await load());
+      } while (needsRerun.current);
       setError(null);
       stopped.current = false;
     } catch (cause) {

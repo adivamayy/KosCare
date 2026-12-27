@@ -2,29 +2,10 @@ import { Check } from "lucide-react";
 
 import type { ComplaintStatus, TimelineEvent } from "@/lib/tenant-complaints/contract";
 import {
+  eventLabel,
   formatDateTime,
-  isClosed,
-  STATUS_LABELS,
-  STATUS_STAGES,
+  remainingStages,
 } from "@/lib/tenant-complaints/labels";
-
-function eventLabel(event: TimelineEvent) {
-  if (!event.toStatus) return "Pembaruan";
-  if (
-    event.fromStatus === "AWAITING_CONFIRMATION" &&
-    event.toStatus === "TRIAGED"
-  ) {
-    return "Dibuka kembali";
-  }
-  return STATUS_LABELS[event.toStatus];
-}
-
-/** Tahap yang belum dilewati, supaya tenant tahu langkah berikutnya. */
-function remainingStages(status: ComplaintStatus) {
-  if (isClosed(status)) return [];
-  const current = status === "AWAITING_APPROVAL" ? "TRIAGED" : status;
-  return STATUS_STAGES.slice(STATUS_STAGES.indexOf(current) + 1);
-}
 
 export function ComplaintTimeline({
   status,
@@ -42,7 +23,7 @@ export function ComplaintTimeline({
         event.publicNote ||
         eventLabel(event) !== eventLabel(all[index - 1]),
     );
-  const next = remainingStages(status);
+  const next = remainingStages(status, passed.at(-1));
 
   return (
     <ol>
@@ -86,7 +67,7 @@ export function ComplaintTimeline({
             className="size-6 shrink-0 rounded-full border-2 bg-background"
           />
           <p className="text-muted-foreground">
-            {STATUS_LABELS[stage]}
+            {stage}
             <span className="sr-only"> (belum)</span>
           </p>
         </li>
