@@ -4,6 +4,7 @@ import { Bell, ClipboardList, House, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useUnreadCount } from "@/components/notifications/use-unread-count";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
@@ -13,7 +14,13 @@ const ITEMS = [
   { href: "/tenant/notifikasi", label: "Notifikasi", icon: Bell },
 ];
 
-export function NavBar({ pathname }: { pathname?: string }) {
+export function NavBar({
+  pathname,
+  unreadCount = 0,
+}: {
+  pathname?: string;
+  unreadCount?: number;
+}) {
   return (
     <nav
       aria-label="Navigasi utama"
@@ -35,7 +42,15 @@ export function NavBar({ pathname }: { pathname?: string }) {
                   isActive && "border-primary font-semibold text-foreground",
                 )}
               >
-                <Icon className="size-5" aria-hidden />
+                <span className="relative">
+                  <Icon className="size-5" aria-hidden />
+                  {href === "/tenant/notifikasi" && unreadCount > 0 && (
+                    <span className="absolute -top-1.5 left-3 min-w-4.5 rounded-full bg-destructive px-1 text-center text-[0.6875rem] leading-4.5 font-semibold text-white">
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                      <span className="sr-only"> belum dibaca</span>
+                    </span>
+                  )}
+                </span>
                 {label}
               </Link>
             </li>
@@ -47,5 +62,5 @@ export function NavBar({ pathname }: { pathname?: string }) {
 }
 
 export function TenantNav() {
-  return <NavBar pathname={usePathname()} />;
+  return <NavBar pathname={usePathname()} unreadCount={useUnreadCount()} />;
 }

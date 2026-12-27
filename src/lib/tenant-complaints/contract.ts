@@ -32,6 +32,7 @@ export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
 export const TITLE_LIMIT = { min: 5, max: 80 };
 export const DESCRIPTION_LIMIT = { min: 10, max: 1000 };
 export const AREA_LABEL_MAX = 80;
+export const RESOLUTION_NOTE_MAX = 500;
 
 /** Isi body POST /api/complaints. */
 export const createComplaintSchema = z.strictObject({
@@ -93,6 +94,8 @@ export const complaintListSchema = z.object({
 export type ComplaintList = z.infer<typeof complaintListSchema>;
 
 export const timelineEventSchema = z.object({
+  /** Misalnya WORK_SCHEDULED. Daftarnya di supabase/migrations. */
+  type: z.string(),
   fromStatus: z.enum(COMPLAINT_STATUSES).nullish(),
   toStatus: z.enum(COMPLAINT_STATUSES).nullish(),
   publicNote: z.string().nullish(),

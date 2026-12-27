@@ -3,6 +3,7 @@ const MESSAGES: Record<number, string> = {
   401: "Sesi kamu sudah berakhir. Silakan login lagi.",
   403: "Akunmu belum bisa membuka fitur ini. Hubungi pemilik kos.",
   404: "Laporan tidak ditemukan.",
+  409: "Laporan ini sudah diproses sebelumnya.",
   429: "Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.",
 };
 

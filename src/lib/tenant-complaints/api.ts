@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 import {
   complaintDetailSchema,
@@ -11,7 +11,7 @@ import { ComplaintError } from "./errors";
 const TIMEOUT_MS = 15_000;
 
 /** Memanggil backend dan membuka bungkus { data } sesuai PRD bab 15.1. */
-async function request<T>(
+export async function request<T>(
   path: string,
   schema: z.ZodType<T>,
   init?: RequestInit,
@@ -72,4 +72,20 @@ export function createComplaint(
     },
     body: JSON.stringify(input),
   });
+}
+
+export function confirmResolution(
+  id: string,
+  resolved: boolean,
+  note: string | null,
+) {
+  return request(
+    `/api/complaints/${encodeURIComponent(id)}/confirm-resolution`,
+    z.unknown(),
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resolved, note }),
+    },
+  );
 }

@@ -8,6 +8,9 @@ import * as mock from "./mock";
  */
 export const isMock = process.env.NEXT_PUBLIC_COMPLAINTS_SOURCE === "mock";
 
-export const { listComplaints, getComplaint, createComplaint } = isMock
-  ? mock
-  : api;
+export const {
+  listComplaints,
+  getComplaint,
+  createComplaint,
+  confirmResolution,
+} = isMock ? mock : api;

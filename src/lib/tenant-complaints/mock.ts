@@ -18,7 +18,7 @@ type StoredComplaint = Complaint & {
   idempotencyKey?: string;
 };
 
-const STORAGE_KEY = "koscare-mock-complaints-v2";
+const STORAGE_KEY = "koscare-mock-complaints-v3";
 
 const SEED: StoredComplaint[] = [
   {
@@ -32,7 +32,7 @@ const SEED: StoredComplaint[] = [
     createdAt: "2026-12-26T13:20:00Z",
     updatedAt: "2026-12-26T13:20:00Z",
     timeline: [
-      { toStatus: "SUBMITTED", createdAt: "2026-12-26T13:20:00Z" },
+      { type: "SUBMITTED", toStatus: "SUBMITTED", createdAt: "2026-12-26T13:20:00Z" },
     ],
   },
   {
@@ -42,21 +42,38 @@ const SEED: StoredComplaint[] = [
     description: "AC menyala tetapi tidak dingin sejak kemarin malam.",
     tenantCategory: "AC",
     areaLabel: null,
-    status: "IN_PROGRESS",
+    status: "AWAITING_CONFIRMATION",
     createdAt: "2026-12-25T02:10:00Z",
-    updatedAt: "2026-12-26T03:00:00Z",
+    updatedAt: "2026-12-26T09:00:00Z",
     timeline: [
-      { toStatus: "SUBMITTED", createdAt: "2026-12-25T02:10:00Z" },
+      { type: "SUBMITTED", toStatus: "SUBMITTED", createdAt: "2026-12-25T02:10:00Z" },
       {
+        type: "TRIAGED",
         fromStatus: "SUBMITTED",
         toStatus: "TRIAGED",
         createdAt: "2026-12-25T02:12:00Z",
       },
       {
+        type: "DECISION_APPROVED",
         fromStatus: "TRIAGED",
         toStatus: "IN_PROGRESS",
-        publicNote: "Pemilik kos sedang menghubungi teknisi.",
         createdAt: "2026-12-26T03:00:00Z",
+      },
+      {
+        type: "WORK_SCHEDULED",
+        toStatus: "IN_PROGRESS",
+        publicNote: "Dijadwalkan 26-12-2026 15:00 WIB",
+        createdAt: "2026-12-26T04:00:00Z",
+      },
+      {
+        type: "WORK_IN_PROGRESS",
+        toStatus: "IN_PROGRESS",
+        createdAt: "2026-12-26T08:00:00Z",
+      },
+      {
+        type: "WORK_COMPLETED",
+        toStatus: "AWAITING_CONFIRMATION",
+        createdAt: "2026-12-26T09:00:00Z",
       },
     ],
   },
@@ -71,15 +88,16 @@ const SEED: StoredComplaint[] = [
     createdAt: "2026-12-20T11:00:00Z",
     updatedAt: "2026-12-22T09:30:00Z",
     timeline: [
-      { toStatus: "SUBMITTED", createdAt: "2026-12-20T11:00:00Z" },
-      { toStatus: "TRIAGED", createdAt: "2026-12-20T11:05:00Z" },
-      { toStatus: "IN_PROGRESS", createdAt: "2026-12-21T02:00:00Z" },
+      { type: "SUBMITTED", toStatus: "SUBMITTED", createdAt: "2026-12-20T11:00:00Z" },
+      { type: "TRIAGED", toStatus: "TRIAGED", createdAt: "2026-12-20T11:05:00Z" },
+      { type: "DECISION_APPROVED", toStatus: "IN_PROGRESS", createdAt: "2026-12-21T02:00:00Z" },
       {
+        type: "WORK_COMPLETED",
         toStatus: "AWAITING_CONFIRMATION",
         publicNote: "Lampu sudah diganti.",
         createdAt: "2026-12-22T08:00:00Z",
       },
-      { toStatus: "RESOLVED", createdAt: "2026-12-22T09:30:00Z" },
+      { type: "RESOLVED", toStatus: "RESOLVED", createdAt: "2026-12-22T09:30:00Z" },
     ],
   },
 ];
@@ -141,9 +159,41 @@ export async function createComplaint(
     status: "SUBMITTED",
     createdAt: now,
     updatedAt: now,
-    timeline: [{ toStatus: "SUBMITTED", createdAt: now }],
+    timeline: [{ type: "SUBMITTED", toStatus: "SUBMITTED", createdAt: now }],
     idempotencyKey,
   };
   write([created, ...items]);
   return created;
+}
+
+export async function confirmResolution(
+  id: string,
+  resolved: boolean,
+  note: string | null,
+) {
+  await delay();
+  const target = read().find((item) => item.id === id);
+  if (target?.status !== "AWAITING_CONFIRMATION") throw new ComplaintError(409);
+
+  const now = new Date().toISOString();
+  const status = resolved ? "RESOLVED" : "TRIAGED";
+  const event: TimelineEvent = {
+    type: resolved ? "RESOLVED" : "REOPENED",
+    fromStatus: "AWAITING_CONFIRMATION",
+    toStatus: status,
+    publicNote: note,
+    createdAt: now,
+  };
+  write(
+    read().map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            status,
+            updatedAt: now,
+            timeline: [...item.timeline, event],
+          }
+        : item,
+    ),
+  );
 }
