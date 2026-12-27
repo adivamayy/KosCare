@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { SubmitButton, SubmitError, TextField } from "@/components/auth/fields";
+import { PasswordField, SubmitButton, SubmitError } from "@/components/auth/fields";
 import {
   changePassword,
   getSession,
@@ -74,10 +74,9 @@ export function ChangePasswordForm() {
 
   return (
     <form method="post" onSubmit={handleSubmit} noValidate className="space-y-5">
-      <TextField
+      <PasswordField
         id="newPassword"
         label="Password baru"
-        type="password"
         autoComplete="new-password"
         hint={`Minimal ${MIN_LENGTH} karakter.`}
         value={newPassword}
@@ -88,10 +87,9 @@ export function ChangePasswordForm() {
           setErrors({});
         }}
       />
-      <TextField
+      <PasswordField
         id="confirmation"
         label="Ulangi password baru"
-        type="password"
         autoComplete="new-password"
         value={confirmation}
         error={errors.confirmation}

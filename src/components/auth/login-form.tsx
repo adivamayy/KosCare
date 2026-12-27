@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
-import { SubmitButton, SubmitError, TextField } from "@/components/auth/fields";
+import {
+  PasswordField,
+  SubmitButton,
+  SubmitError,
+  TextField,
+} from "@/components/auth/fields";
 import {
   getSession,
   landingPath,
@@ -85,10 +90,9 @@ export function LoginForm() {
           setErrors((current) => ({ ...current, email: undefined }));
         }}
       />
-      <TextField
+      <PasswordField
         id="password"
         label="Password"
-        type="password"
         autoComplete="current-password"
         value={password}
         error={errors.password}
