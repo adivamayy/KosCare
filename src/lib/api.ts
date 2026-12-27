@@ -1,3 +1,5 @@
+import { unstable_rethrow } from 'next/navigation'
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
     super(message)
@@ -7,6 +9,7 @@ export class ApiError extends Error {
 export const ok = (data: unknown, status = 200) => Response.json({ data }, { status })
 
 /** Wajib untuk semua mutasi (anti CSRF). */
+
 export function assertSameOrigin(request: Request) {
   const origin = request.headers.get('origin')
   const host = request.headers.get('host')
@@ -24,6 +27,7 @@ export async function readJson(request: Request): Promise<unknown> {
 }
 
 export function fail(error: unknown) {
+  unstable_rethrow(error)
   if (error instanceof ApiError) {
     return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status })
   }
