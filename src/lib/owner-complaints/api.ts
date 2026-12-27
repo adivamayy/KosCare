@@ -1,6 +1,10 @@
+import { request } from "@/lib/tenant-complaints/api";
 import { ComplaintError } from "@/lib/tenant-complaints/errors";
 
-import { ownerComplaintListSchema } from "./contract";
+import {
+    ownerComplaintDetailSchema,
+    ownerComplaintListSchema,
+} from "./contract";
 
 export async function listOwnerComplaints(query: string) {
     const response = await fetch(`/api/complaints?${query}`, {
@@ -15,4 +19,11 @@ export async function listOwnerComplaints(query: string) {
         throw new ComplaintError(500);
     }
     return parsed.data;
+}
+
+export function getOwnerComplaint(id: string) {
+    return request(
+        `/api/complaints/${encodeURIComponent(id)}`,
+        ownerComplaintDetailSchema,
+    );
 }
