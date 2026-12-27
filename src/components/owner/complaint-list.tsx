@@ -1,4 +1,5 @@
 "use client";
+import { useCallback } from "react";
 
 import {
     CardSkeletons,
@@ -13,8 +14,9 @@ import {
     formatDateTime,
 } from "@/lib/tenant-complaints/labels";
 
-export function OwnerComplaintList() {
-    const { data, error, isLoading, retry } = useLiveData(listOwnerComplaints);
+export function OwnerComplaintList({ query }: { query: string }) {
+    const load = useCallback(() => listOwnerComplaints(query), [query]);
+    const { data, error, isLoading, retry } = useLiveData(load);
 
     if (!data) {
         if (error) {
@@ -26,7 +28,7 @@ export function OwnerComplaintList() {
     }
 
     if (data.items.length === 0) {
-        return <EmptyState title="Belum ada keluhan" />;
+        return <EmptyState title="Tidak ada keluhan yang cocok" />;
     }
 
     return (
