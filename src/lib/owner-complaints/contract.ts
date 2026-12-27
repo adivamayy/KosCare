@@ -7,6 +7,7 @@ import {
 } from "@/lib/tenant-complaints/contract";
 
 export const URGENCIES = ["LOW", "MEDIUM", "HIGH", "EMERGENCY"] as const;
+export type Urgency = (typeof URGENCIES)[number];
 
 /** Bentuk satu keluhan dari GET /api/complaints. */
 export const ownerComplaintSchema = z.object({

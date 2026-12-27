@@ -1,9 +1,13 @@
+import { z } from "zod";
+
 import { request } from "@/lib/tenant-complaints/api";
+import type { ComplaintCategory } from "@/lib/tenant-complaints/contract";
 import { ComplaintError } from "@/lib/tenant-complaints/errors";
 
 import {
     ownerComplaintDetailSchema,
     ownerComplaintListSchema,
+    type Urgency,
 } from "./contract";
 
 export async function listOwnerComplaints(query: string) {
@@ -25,5 +29,28 @@ export function getOwnerComplaint(id: string) {
     return request(
         `/api/complaints/${encodeURIComponent(id)}`,
         ownerComplaintDetailSchema,
+    );
+}
+
+export function updateTriage(
+    id: string,
+    input: { finalCategory: ComplaintCategory; finalUrgency: Urgency },
+) {
+    return request(
+        `/api/complaints/${encodeURIComponent(id)}/triage`,
+        z.object({ id: z.string() }),
+        {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(input),
+        },
+    );
+}
+
+export function analyzeComplaint(id: string) {
+    return request(
+        `/api/complaints/${encodeURIComponent(id)}/analyze`,
+        z.object({ runId: z.string() }),
+        { method: "POST" },
     );
 }

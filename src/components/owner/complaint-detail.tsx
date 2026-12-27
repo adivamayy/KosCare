@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 
+import { TriagePanel } from "@/components/owner/triage-panel";
 import { ComplaintTimeline } from "@/components/tenant/complaint-timeline";
 import {
   CardSkeletons,
@@ -83,6 +84,8 @@ function DetailView({ id }: { id: string }) {
               </div>
             )}
           </section>
+
+          <TriagePanel complaint={data} onChanged={retry} />
 
           <section className="space-y-4">
             <h2 className="text-lg font-semibold">Perkembangan laporan</h2>
