@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { ApiError, fail, ok } from '@/lib/api'
 import { requireRole } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
-import { unstable_rethrow } from 'next/navigation'
 
 const DEFAULT_PLAN = ['Cek kamar', 'Cek riwayat', 'Klasifikasi keluhan', 'Susun proposal', 'Minta persetujuan owner']
 

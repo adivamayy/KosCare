@@ -4,6 +4,7 @@ import { runTriage } from '@/lib/agent/triage'
 import { ApiError, assertSameOrigin, fail, ok, readJson } from '@/lib/api'
 import { requireRole } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
+import { answerQuery } from '@/lib/agent/intent'
 
 export const maxDuration = 300
 
@@ -95,6 +96,18 @@ export async function POST(request: Request) {
       await clearStale(db, complaintId)
     }
 
+        const answer = complaintId ? null : await answerQuery(db, propertyId, instruction)
+    if (answer) {
+      const now = new Date().toISOString()
+      const saved = await db.from('agent_runs').insert({
+        property_id: propertyId, requested_by: userId, trigger: 'INSTRUCTION', instruction,
+        status: 'COMPLETED', plan: answer.plan, result: { summary: answer.summary },
+        started_at: now, finished_at: now,
+      }).select('id, status').single()
+      if (saved.error) throw saved.error
+      return ok({ runId: saved.data.id, status: saved.data.status }, 202)
+    }
+    
     const { data: run, error } = await db.from('agent_runs').insert({
       property_id: propertyId, complaint_id: complaintId ?? null, requested_by: userId,
       trigger: 'INSTRUCTION', instruction,
