@@ -50,7 +50,7 @@ export async function runTriage(runId: string) {
   const now = () => new Date().toISOString()
 
   const { data: run } = await db.from('agent_runs').update({ status: 'RUNNING', started_at: now() })
-    .eq('id', runId).eq('status', 'QUEUED').select('property_id, complaint_id, instruction').maybeSingle()
+    .eq('id', runId).eq('status', 'QUEUED').select('property_id, complaint_id, instruction, trigger').maybeSingle()
   if (!run?.complaint_id) return
 
   const finish = async (status: string, extra: object = {}) => {
@@ -138,7 +138,7 @@ export async function runTriage(runId: string) {
       role: 'user',
       parts: [{ text: JSON.stringify({
         kategoriPenghuni: complaint.tenant_category, judul: complaint.title,
-        deskripsi: complaint.description, catatanRevisiOwner: run.instruction,
+        deskripsi: complaint.description, [run.trigger === 'REOPEN' ? 'catatanPenghuni' : 'catatanOwner']: run.instruction,
       }) }],
     }]
 
