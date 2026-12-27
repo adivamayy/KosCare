@@ -6,7 +6,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { supabase } = await requireUser()
+    const { supabase, role } = await requireUser()
     const id = z.uuid().safeParse((await params).id)
     if (!id.success) throw new ApiError(404, 'NOT_FOUND', 'Keluhan tidak ditemukan')
 
@@ -26,7 +26,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const photos = await Promise.all(files.data.map(async (f) =>
       (await storage.createSignedUrl(f.storage_path, 600)).data?.signedUrl))
 
-    return ok({ ...toApi(data), timeline: events.data.map(toApi), photos: photos.filter(Boolean) })
+    // RLS: agent_runs hanya terbaca owner
+    let analysis = null
+    if (role === 'owner') {
+      const run = await supabase.from('agent_runs').select('status, result, error_code')
+        .eq('complaint_id', id.data).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      if (run.error) throw run.error
+      analysis = run.data && toApi(run.data)
+    }
+
+    return ok({ analysis, ...toApi(data), timeline: events.data.map(toApi), photos: photos.filter(Boolean) })
   } catch (error) {
     return fail(error)
   }

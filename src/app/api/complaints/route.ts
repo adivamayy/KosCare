@@ -1,4 +1,6 @@
+import { after } from 'next/server'
 import { z } from 'zod'
+import { runTriage } from '@/lib/agent/triage'
 import { ApiError, assertSameOrigin, fail, ok, readJson } from '@/lib/api'
 import { requireRole, requireUser } from '@/lib/auth'
 import { BUCKET, CATEGORIES, COLUMNS, STATUSES, URGENCIES, detectMime, toApi } from '@/lib/complaints'
@@ -20,6 +22,8 @@ const listSchema = z.strictObject({
   cursor: z.iso.datetime({ offset: true }).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 })
+
+export const maxDuration = 300
 
 export async function POST(request: Request) {
   try {
@@ -53,6 +57,9 @@ export async function POST(request: Request) {
     if (error?.message === 'RATE_LIMITED') throw new ApiError(429, 'RATE_LIMITED', 'Maksimal 5 keluhan per jam')
     if (error?.message === 'NO_TENANCY') throw new ApiError(403, 'FORBIDDEN', 'Belum terdaftar di kamar')
     if (error) throw error
+    const { data: run } = await admin.from('agent_runs').select('id')
+      .eq('complaint_id', data.id).eq('status', 'QUEUED').maybeSingle()
+    if (run) after(() => runTriage(run.id))
     return ok({ id: data.id, code: data.code, status: data.status, safetyFlag: data.safety_flag }, 201)
   } catch (error) {
     return fail(error)
