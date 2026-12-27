@@ -9,6 +9,7 @@ import { TaskPlan } from "@/components/agent/task-plan";
 import { useAgentRun } from "@/components/agent/use-agent-run";
 import { Button } from "@/components/ui/button";
 import { isWorking } from "@/lib/agent-center/contract";
+import { withoutRawErrors } from "@/lib/agent-center/labels";
 
 function Section({
   title,
@@ -45,6 +46,7 @@ export function RunCard({
     if (isSettled || error) onSettled(runId);
   }, [isSettled, error, onSettled, runId]);
 
+  const summary = withoutRawErrors(run?.summary);
   const needsHelp = run?.status === "NEEDS_HUMAN" || run?.status === "FAILED";
 
   return (
@@ -78,9 +80,9 @@ export function RunCard({
         </div>
       )}
 
-      {run?.summary && (
+      {summary && (
         <p className="whitespace-pre-line [overflow-wrap:anywhere]">
-          {run.summary}
+          {summary}
         </p>
       )}
 
@@ -92,10 +94,12 @@ export function RunCard({
 
       {needsHelp && (
         <div className="space-y-3">
-          <p>
-            Agent tidak bisa menyelesaikan instruksi ini. Kamu bisa mengulanginya
-            atau menangani keluhannya sendiri.
-          </p>
+          {!summary && (
+            <p>
+              Agent tidak bisa menyelesaikan instruksi ini. Kamu bisa
+              mengulanginya atau menangani keluhannya sendiri.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button
               className="h-11 px-5"

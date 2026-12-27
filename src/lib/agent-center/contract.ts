@@ -20,14 +20,7 @@ export const createdRunSchema = z.object({
 });
 export type CreatedRun = z.infer<typeof createdRunSchema>;
 
-/*
- * PERLU DICOCOKKAN DENGAN ADIVA
- * Contoh respons di PRD hanya berisi status, plan (teks), steps (seq, tool,
- * status, durationMs), proposalId, dan question. Padahal PRD juga meminta
- * status tiap langkah rencana, hasil tool, dan ringkasan akhir. Karena itu
- * status di plan, `summary` di steps, dan `summary` di run bersifat opsional:
- * tampil kalau dikirim, dilewati kalau tidak ada.
- */
+/** API mengirim plan sebagai teks. Status per langkah tampil kalau dikirim. */
 const planItemSchema = z.union([
   z.string().transform((title) => ({ title, status: undefined })),
   z.object({
@@ -40,10 +33,15 @@ export type PlanItem = z.infer<typeof planItemSchema>;
 const stepSchema = z.object({
   seq: z.number(),
   tool: z.string(),
-  /** Backend menulis OK atau ERROR (src/lib/agent/triage.ts). */
+  /**
+   * OK atau ERROR untuk tool. Untuk instruksi tanpa keluhan tertentu, satu
+   * langkah mewakili satu keluhan dan isinya RunStatus.
+   */
   status: z.string(),
   durationMs: z.number().nullish(),
   summary: z.string().nullish(),
+  /** Run anak yang menangani satu keluhan. */
+  runId: z.string().nullish(),
 });
 export type AgentStep = z.infer<typeof stepSchema>;
 

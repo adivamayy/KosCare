@@ -5,10 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RunCard } from "@/components/agent/run-card";
 import { Button } from "@/components/ui/button";
-import { startRun } from "@/lib/agent-center";
+import { isAgentMock, startRun } from "@/lib/agent-center";
 import { INSTRUCTION_LIMIT } from "@/lib/agent-center/contract";
-import { SUGGESTED_COMMANDS } from "@/lib/agent-center/labels";
+import { API_COMMANDS, MOCK_COMMANDS } from "@/lib/agent-center/labels";
 import { SessionError } from "@/lib/session";
+
+const SUGGESTED_COMMANDS = isAgentMock ? MOCK_COMMANDS : API_COMMANDS;
 
 type Message = { runId: string; instruction: string };
 
@@ -116,6 +118,11 @@ export function AgentCenter() {
             </Button>
           ))}
         </div>
+        {!isAgentMock && (
+          <p id="instruction-hint" className="text-sm text-muted-foreground">
+            Setiap instruksi menganalisis sampai 3 keluhan yang belum diproses.
+          </p>
+        )}
         {error && (
           <p
             id="instruction-error"
@@ -139,7 +146,13 @@ export function AgentCenter() {
               isLocked ? "Agent sedang bekerja..." : "Tulis instruksi untuk agent"
             }
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "instruction-error" : undefined}
+            aria-describedby={
+              error
+                ? "instruction-error"
+                : isAgentMock
+                  ? undefined
+                  : "instruction-hint"
+            }
             onChange={(event) => {
               setDraft(event.target.value);
               setError(null);
