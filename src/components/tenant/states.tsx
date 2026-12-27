@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import type { ComplaintError } from "@/lib/tenant-complaints/errors";
 
@@ -65,6 +67,12 @@ export function ErrorState({
           disabled={isRetrying}
         >
           {isRetrying ? "Memuat..." : "Coba lagi"}
+        </Button>
+      )}
+      {/* /login juga mengarahkan akun dengan password sementara ke ganti password. */}
+      {(error.status === 401 || error.status === 403) && (
+        <Button asChild className="h-11 px-5">
+          <Link href="/login">Ke halaman login</Link>
         </Button>
       )}
     </div>
