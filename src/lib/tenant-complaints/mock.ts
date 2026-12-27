@@ -18,7 +18,7 @@ type StoredComplaint = Complaint & {
   idempotencyKey?: string;
 };
 
-const STORAGE_KEY = "koscare-mock-complaints";
+const STORAGE_KEY = "koscare-mock-complaints-v2";
 
 const SEED: StoredComplaint[] = [
   {
@@ -26,13 +26,13 @@ const SEED: StoredComplaint[] = [
     code: "KC-0003",
     title: "Keran kamar mandi menetes",
     description: "Keran wastafel tetap menetes walau sudah ditutup rapat.",
-    category: "PLUMBING",
+    tenantCategory: "PLUMBING",
     areaLabel: null,
     status: "SUBMITTED",
     createdAt: "2026-12-26T13:20:00Z",
     updatedAt: "2026-12-26T13:20:00Z",
     timeline: [
-      { id: "e31", toStatus: "SUBMITTED", createdAt: "2026-12-26T13:20:00Z" },
+      { toStatus: "SUBMITTED", createdAt: "2026-12-26T13:20:00Z" },
     ],
   },
   {
@@ -40,21 +40,19 @@ const SEED: StoredComplaint[] = [
     code: "KC-0002",
     title: "AC kamar tidak dingin",
     description: "AC menyala tetapi tidak dingin sejak kemarin malam.",
-    category: "AC",
+    tenantCategory: "AC",
     areaLabel: null,
     status: "IN_PROGRESS",
     createdAt: "2026-12-25T02:10:00Z",
     updatedAt: "2026-12-26T03:00:00Z",
     timeline: [
-      { id: "e21", toStatus: "SUBMITTED", createdAt: "2026-12-25T02:10:00Z" },
+      { toStatus: "SUBMITTED", createdAt: "2026-12-25T02:10:00Z" },
       {
-        id: "e22",
         fromStatus: "SUBMITTED",
         toStatus: "TRIAGED",
         createdAt: "2026-12-25T02:12:00Z",
       },
       {
-        id: "e23",
         fromStatus: "TRIAGED",
         toStatus: "IN_PROGRESS",
         publicNote: "Pemilik kos sedang menghubungi teknisi.",
@@ -67,22 +65,21 @@ const SEED: StoredComplaint[] = [
     code: "KC-0001",
     title: "Lampu dapur bersama mati",
     description: "Lampu di atas kompor mati sehingga dapur gelap saat malam.",
-    category: "ELECTRICAL",
+    tenantCategory: "ELECTRICAL",
     areaLabel: "Dapur lantai 2",
     status: "RESOLVED",
     createdAt: "2026-12-20T11:00:00Z",
     updatedAt: "2026-12-22T09:30:00Z",
     timeline: [
-      { id: "e11", toStatus: "SUBMITTED", createdAt: "2026-12-20T11:00:00Z" },
-      { id: "e12", toStatus: "TRIAGED", createdAt: "2026-12-20T11:05:00Z" },
-      { id: "e13", toStatus: "IN_PROGRESS", createdAt: "2026-12-21T02:00:00Z" },
+      { toStatus: "SUBMITTED", createdAt: "2026-12-20T11:00:00Z" },
+      { toStatus: "TRIAGED", createdAt: "2026-12-20T11:05:00Z" },
+      { toStatus: "IN_PROGRESS", createdAt: "2026-12-21T02:00:00Z" },
       {
-        id: "e14",
         toStatus: "AWAITING_CONFIRMATION",
         publicNote: "Lampu sudah diganti.",
         createdAt: "2026-12-22T08:00:00Z",
       },
-      { id: "e15", toStatus: "RESOLVED", createdAt: "2026-12-22T09:30:00Z" },
+      { toStatus: "RESOLVED", createdAt: "2026-12-22T09:30:00Z" },
     ],
   },
 ];
@@ -120,7 +117,7 @@ export async function getComplaint(id: string): Promise<ComplaintDetail> {
   await delay();
   const found = read().find((item) => item.id === id);
   if (!found) throw new ComplaintError(404);
-  return { complaint: found, timeline: found.timeline };
+  return found;
 }
 
 export async function createComplaint(
@@ -139,12 +136,12 @@ export async function createComplaint(
     code: `KC-${String(number).padStart(4, "0")}`,
     title: input.title,
     description: input.description,
-    category: input.category,
+    tenantCategory: input.category,
     areaLabel: input.areaLabel,
     status: "SUBMITTED",
     createdAt: now,
     updatedAt: now,
-    timeline: [{ id: `e${number}1`, toStatus: "SUBMITTED", createdAt: now }],
+    timeline: [{ toStatus: "SUBMITTED", createdAt: now }],
     idempotencyKey,
   };
   write([created, ...items]);

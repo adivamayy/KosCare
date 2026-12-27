@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { NavBar, TenantNav } from "@/components/tenant/tenant-nav";
-import { isMock } from "@/lib/complaints";
+import { isMock } from "@/lib/tenant-complaints";
 
 export const metadata: Metadata = {
   title: { template: "%s | KosCare", default: "KosCare" },

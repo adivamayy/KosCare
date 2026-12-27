@@ -14,8 +14,8 @@ import {
 } from "@/components/tenant/states";
 import { StatusBadge } from "@/components/tenant/status-badge";
 import { useLiveData } from "@/components/tenant/use-live-data";
-import { getComplaint } from "@/lib/complaints";
-import { CATEGORY_LABELS, formatDateTime } from "@/lib/complaints/labels";
+import { getComplaint } from "@/lib/tenant-complaints";
+import { CATEGORY_LABELS, formatDateTime } from "@/lib/tenant-complaints/labels";
 
 export function ComplaintDetail() {
   const { id } = useParams<{ id: string }>();
@@ -50,36 +50,36 @@ function DetailView({ id }: { id: string }) {
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-sm text-muted-foreground">
-                {data.complaint.code}
+                {data.code}
               </span>
-              <StatusBadge status={data.complaint.status} />
+              <StatusBadge status={data.status} />
             </div>
             <div className="break-words">
-              <PageHeading title={data.complaint.title} />
+              <PageHeading title={data.title} />
             </div>
             <p className="break-words whitespace-pre-line">
-              {data.complaint.description}
+              {data.description}
             </p>
           </div>
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-y py-4 text-sm">
             <dt className="text-muted-foreground">Kategori</dt>
-            <dd>{CATEGORY_LABELS[data.complaint.category]}</dd>
+            <dd>{CATEGORY_LABELS[data.tenantCategory]}</dd>
             <dt className="text-muted-foreground">Lokasi</dt>
             <dd className="min-w-0 break-words">
-              {data.complaint.areaLabel || "Kamar saya"}
+              {data.areaLabel || "Kamar saya"}
             </dd>
             <dt className="text-muted-foreground">Dilaporkan</dt>
-            <dd>{formatDateTime(data.complaint.createdAt)}</dd>
+            <dd>{formatDateTime(data.createdAt)}</dd>
             <dt className="text-muted-foreground">Diperbarui</dt>
-            <dd>{formatDateTime(data.complaint.updatedAt)}</dd>
+            <dd>{formatDateTime(data.updatedAt)}</dd>
           </dl>
 
           <section className="space-y-4" aria-labelledby="timeline-heading">
             <h2 id="timeline-heading" className="text-lg font-semibold">
               Perkembangan laporan
             </h2>
-            <ComplaintTimeline {...data} />
+            <ComplaintTimeline status={data.status} timeline={data.timeline} />
           </section>
         </>
       )}

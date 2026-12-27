@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/tenant/status-badge";
-import type { Complaint } from "@/lib/complaints/contract";
-import { CATEGORY_LABELS, formatDateTime } from "@/lib/complaints/labels";
+import type { Complaint } from "@/lib/tenant-complaints/contract";
+import { CATEGORY_LABELS, formatDateTime } from "@/lib/tenant-complaints/labels";
 
 export function ComplaintCard({ complaint }: { complaint: Complaint }) {
   return (
@@ -18,7 +18,7 @@ export function ComplaintCard({ complaint }: { complaint: Complaint }) {
       </div>
       <p className="font-medium break-words">{complaint.title}</p>
       <p className="text-sm text-muted-foreground">
-        {CATEGORY_LABELS[complaint.category]}, diperbarui{" "}
+        {CATEGORY_LABELS[complaint.tenantCategory]}, diperbarui{" "}
         {formatDateTime(complaint.updatedAt)}
       </p>
     </Link>

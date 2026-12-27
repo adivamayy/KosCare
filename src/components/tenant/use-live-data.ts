@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { toComplaintError, type ComplaintError } from "@/lib/complaints/errors";
+import { toComplaintError, type ComplaintError } from "@/lib/tenant-complaints/errors";
 
 /** PRD TENANT-002: perubahan harus tampil dalam 15 detik. */
 const REFRESH_MS = 10_000;

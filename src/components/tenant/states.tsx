@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import type { ComplaintError } from "@/lib/complaints/errors";
+import type { ComplaintError } from "@/lib/tenant-complaints/errors";
 
 export function PageHeading({
   title,

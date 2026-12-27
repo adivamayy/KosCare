@@ -12,10 +12,10 @@ import {
 } from "@/components/tenant/states";
 import { useLiveData } from "@/components/tenant/use-live-data";
 import { Button } from "@/components/ui/button";
-import { listComplaints } from "@/lib/complaints";
-import type { Complaint } from "@/lib/complaints/contract";
-import { toComplaintError } from "@/lib/complaints/errors";
-import { isClosed } from "@/lib/complaints/labels";
+import { listComplaints } from "@/lib/tenant-complaints";
+import type { Complaint } from "@/lib/tenant-complaints/contract";
+import { toComplaintError } from "@/lib/tenant-complaints/errors";
+import { isClosed } from "@/lib/tenant-complaints/labels";
 import { cn } from "@/lib/utils";
 
 const TABS = [

@@ -27,9 +27,17 @@ async function request<T>(
     throw new ComplaintError(0);
   }
 
-  if (!response.ok) throw new ComplaintError(response.status);
-
   const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    // Hanya server yang tahu alasan 403 dan 429, misalnya wajib ganti password.
+    const explains = response.status === 403 || response.status === 429;
+    const message: unknown = explains ? body?.error?.message : undefined;
+    throw new ComplaintError(
+      response.status,
+      typeof message === "string" ? message : undefined,
+    );
+  }
+
   const parsed = schema.safeParse(body?.data);
   if (!parsed.success) {
     // Bentuk respons berbeda dari contract.ts. Detailnya untuk developer.

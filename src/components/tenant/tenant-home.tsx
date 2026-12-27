@@ -13,8 +13,8 @@ import {
 } from "@/components/tenant/states";
 import { useLiveData } from "@/components/tenant/use-live-data";
 import { Button } from "@/components/ui/button";
-import { listComplaints } from "@/lib/complaints";
-import { isClosed } from "@/lib/complaints/labels";
+import { listComplaints } from "@/lib/tenant-complaints";
+import { isClosed } from "@/lib/tenant-complaints/labels";
 
 const loadFirstPage = () => listComplaints();
 

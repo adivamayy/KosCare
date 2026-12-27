@@ -9,8 +9,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { ComplaintStatus } from "@/lib/complaints/contract";
-import { STATUS_LABELS } from "@/lib/complaints/labels";
+import type { ComplaintStatus } from "@/lib/tenant-complaints/contract";
+import { STATUS_LABELS } from "@/lib/tenant-complaints/labels";
 
 const ICONS: Record<ComplaintStatus, LucideIcon> = {
   SUBMITTED: CircleDot,

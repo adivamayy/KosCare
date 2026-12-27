@@ -6,18 +6,19 @@ import { useEffect, useRef, useState } from "react";
 
 import { PageHeading } from "@/components/tenant/states";
 import { Button } from "@/components/ui/button";
-import { createComplaint } from "@/lib/complaints";
+import { createComplaint } from "@/lib/tenant-complaints";
 import {
+  AREA_LABEL_MAX,
   COMPLAINT_CATEGORIES,
   createComplaintSchema,
   DESCRIPTION_LIMIT,
   TITLE_LIMIT,
   type ComplaintCategory,
   type CreatedComplaint,
-} from "@/lib/complaints/contract";
-import { toComplaintError } from "@/lib/complaints/errors";
-import { CATEGORY_LABELS } from "@/lib/complaints/labels";
-import { mentionsDanger } from "@/lib/complaints/safety";
+} from "@/lib/tenant-complaints/contract";
+import { toComplaintError } from "@/lib/tenant-complaints/errors";
+import { CATEGORY_LABELS } from "@/lib/tenant-complaints/labels";
+import { mentionsDanger } from "@/lib/tenant-complaints/safety";
 
 type Field = "category" | "title" | "description" | "areaLabel";
 type Errors = Partial<Record<Field, string>>;
@@ -221,6 +222,7 @@ export function ComplaintForm() {
               id="areaLabel"
               name="areaLabel"
               value={values.areaLabel}
+              maxLength={AREA_LABEL_MAX}
               onChange={(e) => update({ areaLabel: e.target.value }, "areaLabel")}
               placeholder="Contoh: dapur lantai 2"
               className={`${inputStyle} h-12`}
