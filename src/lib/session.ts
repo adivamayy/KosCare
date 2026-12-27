@@ -39,7 +39,7 @@ export class SessionError extends Error {
   }
 }
 
-export async function call<T>(
+async function call<T>(
   path: string,
   schema: z.ZodType<T>,
   init?: RequestInit,
@@ -71,7 +71,7 @@ export async function call<T>(
   );
 }
 
-export function post<T>(path: string, schema: z.ZodType<T>, body?: object) {
+function post<T>(path: string, schema: z.ZodType<T>, body?: object) {
   return call(path, schema, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
