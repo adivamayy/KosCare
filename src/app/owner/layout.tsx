@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
-import { OwnerDrawer } from "@/components/ui/owner/owner-drawer";
-import { NavList, OwnerNav } from "@/components/ui/owner/owner-nav";
+import { OwnerDrawer } from "@/components/owner/owner-drawer";
+import { NavList, OwnerNav } from "@/components/owner/owner-nav";
 
 export default function OwnerLayout({ children }: LayoutProps<"/owner">) {
     const menu = (
