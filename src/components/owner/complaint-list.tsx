@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback } from "react";
 
 import {
@@ -39,7 +40,11 @@ export function OwnerComplaintList({ query }: { query: string }) {
                 {item.code} · Kamar {item.rooms?.number ?? "-"}
                 {item.areaLabel && ` · ${item.areaLabel}`}
             </p>
-            <p className="font-medium">{item.title}</p>
+            <p className="font-medium">
+                <Link href={`/owner/keluhan/${item.id}`} className="underline">
+                    {item.title}
+                </Link>
+            </p>
             <p className="text-sm text-muted-foreground">
                 {CATEGORY_LABELS[item.finalCategory ?? item.tenantCategory]} ·{" "}
                 {OWNER_STATUS_LABELS[item.status]} · Urgensi:{" "}
