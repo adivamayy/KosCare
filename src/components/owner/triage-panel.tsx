@@ -112,7 +112,7 @@ export function TriagePanel({
       {canAnalyze && (
         <Button
           variant="outline"
-          disabled={isBusy}
+          disabled={isBusy || isRunning}
           onClick={() =>
             void run(
               () => analyzeComplaint(complaint.id),
