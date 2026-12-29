@@ -60,7 +60,7 @@ export const createComplaintSchema = z.strictObject({
     .min(1, "Tulis nama area bersama.")
     .max(AREA_LABEL_MAX, `Nama area maksimal ${AREA_LABEL_MAX} karakter.`)
     .nullable(),
-  /** Upload foto belum dikerjakan, jadi selalu kosong. */
+  /** Path dari POST /api/uploads, setelah fotonya diunggah. */
   attachmentPaths: z.array(z.string()),
 });
 export type CreateComplaintInput = z.infer<typeof createComplaintSchema>;
@@ -71,6 +71,11 @@ export const createdComplaintSchema = z.object({
   status: z.enum(COMPLAINT_STATUSES),
 });
 export type CreatedComplaint = z.infer<typeof createdComplaintSchema>;
+
+export const uploadTargetSchema = z.object({
+  path: z.string(),
+  token: z.string(),
+});
 
 /** Bentuk respons mengikuti src/app/api/complaints. */
 export const complaintSchema = z.object({
@@ -105,5 +110,6 @@ export type TimelineEvent = z.infer<typeof timelineEventSchema>;
 
 export const complaintDetailSchema = complaintSchema.extend({
   timeline: z.array(timelineEventSchema),
+  photos: z.array(z.string()),
 });
 export type ComplaintDetail = z.infer<typeof complaintDetailSchema>;

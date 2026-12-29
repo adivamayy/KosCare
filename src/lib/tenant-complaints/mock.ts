@@ -135,7 +135,13 @@ export async function getComplaint(id: string): Promise<ComplaintDetail> {
   await delay();
   const found = read().find((item) => item.id === id);
   if (!found) throw new ComplaintError(404);
-  return found;
+  return { ...found, photos: [] };
+}
+
+/** Foto tidak disimpan di mode data contoh. */
+export async function uploadPhoto(photo: Blob): Promise<string> {
+  await delay();
+  return `mock/${photo.size}`;
 }
 
 export async function createComplaint(

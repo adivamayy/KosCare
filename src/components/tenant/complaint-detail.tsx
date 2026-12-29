@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback } from "react";
 
+import { ComplaintPhotos } from "@/components/tenant/complaint-photos";
 import { ComplaintTimeline } from "@/components/tenant/complaint-timeline";
 import { ResolutionPanel } from "@/components/tenant/resolution-panel";
 import {
@@ -61,6 +62,7 @@ function DetailView({ id }: { id: string }) {
             <p className="break-words whitespace-pre-line">
               {data.description}
             </p>
+            <ComplaintPhotos urls={data.photos} />
           </div>
 
           {data.status === "AWAITING_CONFIRMATION" && (

@@ -4,9 +4,10 @@ import { CircleCheck, LoaderCircle, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { PhotoPicker, type Photo } from "@/components/tenant/photo-picker";
 import { PageHeading } from "@/components/tenant/states";
 import { Button } from "@/components/ui/button";
-import { createComplaint } from "@/lib/tenant-complaints";
+import { createComplaint, uploadPhoto } from "@/lib/tenant-complaints";
 import {
   AREA_LABEL_MAX,
   COMPLAINT_CATEGORIES,
@@ -16,8 +17,16 @@ import {
   type ComplaintCategory,
   type CreatedComplaint,
 } from "@/lib/tenant-complaints/contract";
-import { toComplaintError } from "@/lib/tenant-complaints/errors";
+import {
+  toComplaintError,
+  type ComplaintError,
+} from "@/lib/tenant-complaints/errors";
 import { CATEGORY_LABELS } from "@/lib/tenant-complaints/labels";
+import {
+  PHOTO_MAX_COUNT,
+  PhotoError,
+  preparePhoto,
+} from "@/lib/tenant-complaints/photos";
 import { mentionsDanger } from "@/lib/tenant-complaints/safety";
 
 type Field = "category" | "title" | "description" | "areaLabel";
@@ -62,6 +71,13 @@ export function ComplaintForm() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [created, setCreated] = useState<CreatedComplaint | null>(null);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [isPreparing, setIsPreparing] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  /** Foto jadi penyebab gagal, jadi tenant boleh mengirim tanpa foto. */
+  const [canSkipPhotos, setCanSkipPhotos] = useState(false);
+  const nextPhotoId = useRef(0);
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
   // Isi yang sama memakai kunci yang sama, jadi kirim ulang tidak membuat tiket ganda.
@@ -81,10 +97,66 @@ export function ComplaintForm() {
     if (field) setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isSending) return;
+  async function addPhotos(files: File[]) {
+    const room = PHOTO_MAX_COUNT - photos.length;
+    const problems =
+      files.length > room ? [`Maksimal ${PHOTO_MAX_COUNT} foto.`] : [];
+    setPhotoError(null);
+    setIsPreparing(true);
+    // Satu per satu, supaya ponsel tidak kehabisan memori.
+    for (const file of files.slice(0, room)) {
+      try {
+        const blob = await preparePhoto(file);
+        const photo: Photo = {
+          id: nextPhotoId.current++,
+          blob,
+          previewUrl: URL.createObjectURL(blob),
+        };
+        setPhotos((current) => [...current, photo]);
+      } catch (cause) {
+        problems.push(
+          cause instanceof PhotoError ? cause.message : "Foto tidak bisa dibaca.",
+        );
+      }
+    }
+    setPhotoError(problems.join(" ") || null);
+    setIsPreparing(false);
+  }
+
+  function removePhoto(photo: Photo) {
+    URL.revokeObjectURL(photo.previewUrl);
+    setPhotos((current) => current.filter((item) => item.id !== photo.id));
+    setPhotoError(null);
+  }
+
+  function clearPhotos() {
+    for (const photo of photos) URL.revokeObjectURL(photo.previewUrl);
+    setPhotos([]);
+    setPhotoError(null);
+  }
+
+  /** Mengunggah foto yang belum terunggah. Yang sudah berhasil tidak diulang. */
+  async function uploadPhotos(): Promise<
+    { paths: string[] } | { failure: ComplaintError }
+  > {
+    const results = await Promise.allSettled(
+      photos.map(async (photo) => photo.path ?? (await uploadPhoto(photo.blob))),
+    );
+    const paths = results.map((result) =>
+      result.status === "fulfilled" ? result.value : undefined,
+    );
+    setPhotos((current) =>
+      current.map((photo, index) => ({ ...photo, path: paths[index] })),
+    );
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) return { failure: toComplaintError(failed.reason) };
+    return { paths: paths.filter((path) => path !== undefined) };
+  }
+
+  async function submit(withPhotos: boolean) {
+    if (isSending || isPreparing) return;
     setSubmitError(null);
+    setCanSkipPhotos(false);
 
     const parsed = createComplaintSchema.safeParse({
       category: values.category,
@@ -108,18 +180,47 @@ export function ComplaintForm() {
     }
 
     setErrors({});
-    const body = JSON.stringify(parsed.data);
-    if (attempt.current?.body !== body) attempt.current = { body, key: newKey() };
-
     setIsSending(true);
+    const hasPhotos = withPhotos && photos.length > 0;
     try {
-      const result = await createComplaint(parsed.data, attempt.current.key);
+      let attachmentPaths: string[] = [];
+      if (hasPhotos) {
+        setIsUploading(true);
+        const upload = await uploadPhotos();
+        setIsUploading(false);
+        if ("failure" in upload) {
+          // Sesi habis atau akses ditolak: tanpa foto pun akan gagal.
+          const isPhotoProblem = ![401, 403].includes(upload.failure.status);
+          setCanSkipPhotos(isPhotoProblem);
+          setSubmitError(
+            isPhotoProblem ? "Foto gagal diunggah." : upload.failure.message,
+          );
+          return;
+        }
+        attachmentPaths = upload.paths;
+      }
+
+      const input = { ...parsed.data, attachmentPaths };
+      const body = JSON.stringify(input);
+      if (attempt.current?.body !== body) {
+        attempt.current = { body, key: newKey() };
+      }
+      const result = await createComplaint(input, attempt.current.key);
       attempt.current = null;
       setValues(EMPTY);
+      clearPhotos();
       setCreated(result);
       window.scrollTo({ top: 0 });
     } catch (cause) {
-      setSubmitError(toComplaintError(cause).message);
+      const failure = toComplaintError(cause);
+      if (failure.status === 400 && hasPhotos) {
+        // Server menolak isi laporan, kemungkinan fotonya. Unggah ulang nanti.
+        setPhotos((current) =>
+          current.map((photo) => ({ ...photo, path: undefined })),
+        );
+        setCanSkipPhotos(true);
+      }
+      setSubmitError(failure.message);
     } finally {
       setIsSending(false);
     }
@@ -171,7 +272,15 @@ export function ComplaintForm() {
   });
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-7">
+    <form
+      ref={formRef}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit(true);
+      }}
+      noValidate
+      className="space-y-7"
+    >
       <PageHeading title="Lapor Masalah">
         Ceritakan masalahnya supaya bisa segera ditinjau.
       </PageHeading>
@@ -278,6 +387,15 @@ export function ComplaintForm() {
         </p>
       </div>
 
+      <PhotoPicker
+        photos={photos}
+        error={photoError}
+        isPreparing={isPreparing}
+        disabled={isSending}
+        onAdd={addPhotos}
+        onRemove={removePhoto}
+      />
+
       <div role="alert">
         {isDangerous && (
           <div className="flex gap-3 rounded-xl border-2 border-destructive p-4">
@@ -311,13 +429,30 @@ export function ComplaintForm() {
         <Button
           type="submit"
           className="h-12 w-full text-base"
-          disabled={isSending}
+          disabled={isSending || isPreparing}
         >
           {isSending && (
             <LoaderCircle className="size-5 animate-spin" aria-hidden />
           )}
-          {isSending ? "Mengirim..." : "Kirim laporan"}
+          {isUploading
+            ? "Mengunggah foto..."
+            : isSending
+              ? "Mengirim..."
+              : canSkipPhotos
+                ? "Coba lagi"
+                : "Kirim laporan"}
         </Button>
+        {canSkipPhotos && photos.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-12 w-full text-base"
+            onClick={() => submit(false)}
+            disabled={isSending || isPreparing}
+          >
+            Kirim tanpa foto
+          </Button>
+        )}
         <p className="text-center text-sm text-muted-foreground">
           Laporanmu dianalisis dengan bantuan AI, lalu ditinjau pemilik kos.
         </p>

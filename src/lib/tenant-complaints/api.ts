@@ -1,14 +1,18 @@
 import { z } from "zod";
 
+import { BUCKET } from "@/lib/complaints";
+
 import {
   complaintDetailSchema,
   complaintListSchema,
   createdComplaintSchema,
+  uploadTargetSchema,
   type CreateComplaintInput,
 } from "./contract";
 import { ComplaintError } from "./errors";
 
 const TIMEOUT_MS = 15_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
 
 /** Memanggil backend dan membuka bungkus { data } sesuai PRD bab 15.1. */
 export async function request<T>(
@@ -58,6 +62,40 @@ export function getComplaint(id: string) {
     `/api/complaints/${encodeURIComponent(id)}`,
     complaintDetailSchema,
   );
+}
+
+/** Meminta izin unggah ke server, lalu mengirim foto langsung ke Storage. */
+export async function uploadPhoto(photo: Blob): Promise<string> {
+  const { path, token } = await request("/api/uploads", uploadTargetSchema, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mimeType: photo.type, sizeBytes: photo.size }),
+  });
+
+  // Dimuat saat dibutuhkan saja, supaya form tanpa foto tetap ringan.
+  const { createClient } = await import("@supabase/supabase-js");
+  const { storage } = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        fetch: (input, init) =>
+          fetch(input, {
+            ...init,
+            signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+          }),
+      },
+    },
+  );
+  const { error } = await storage
+    .from(BUCKET)
+    .uploadToSignedUrl(path, token, photo, { contentType: photo.type });
+  if (error) {
+    console.error("Foto gagal diunggah", error);
+    throw new ComplaintError(0);
+  }
+  return path;
 }
 
 export function createComplaint(
