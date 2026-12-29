@@ -70,26 +70,31 @@ export async function runTriage(runId: string) {
 
   try {
     const { data: c, error } = await db.from('complaints')
-      .select('id, room_id, title, description, tenant_category, safety_flag, status')
+      .select('id, room_id, area_label, title, description, tenant_category, safety_flag, status')
       .eq('id', run.complaint_id).eq('property_id', run.property_id).single()
     if (error) throw error
     const complaint = c
+    const propertyId = run.property_id
 
     async function execute(name: string, args: unknown): Promise<unknown> {
       switch (name) {
-        case 'get_room_details': {
-          const r = await db.from('rooms').select('number, occupancy_status').eq('id', complaint.room_id).single()
-          if (r.error) throw r.error
-          return r.data
-        }
-        case 'get_maintenance_history': {
-          const since = new Date(Date.now() - 180 * 864e5).toISOString()
-          const r = await db.from('complaints').select('created_at, tenant_category, title, status')
-            .eq('room_id', complaint.room_id).neq('id', complaint.id).gte('created_at', since)
-            .order('created_at', { ascending: false }).limit(10)
-          if (r.error) throw r.error
-          return r.data
-        }
+      case 'get_room_details': {
+        if (complaint.area_label) return { areaBersama: complaint.area_label }
+        const r = await db.from('rooms').select('number, occupancy_status').eq('id', complaint.room_id).single()
+        if (r.error) throw r.error
+        return r.data
+      }
+      case 'get_maintenance_history': {
+        const since = new Date(Date.now() - 180 * 864e5).toISOString()
+        const base = db.from('complaints').select('created_at, tenant_category, title, status')
+          .neq('id', complaint.id).gte('created_at', since)
+        const scoped = complaint.area_label
+          ? base.eq('property_id', propertyId).eq('area_label', complaint.area_label)
+          : base.eq('room_id', complaint.room_id).is('area_label', null)
+        const r = await scoped.order('created_at', { ascending: false }).limit(10)
+        if (r.error) throw r.error
+        return r.data
+      }
         case 'classify_complaint': {
           const result = triageSchema.parse(args)
           if (complaint.safety_flag) result.urgency = 'EMERGENCY'
@@ -138,6 +143,7 @@ export async function runTriage(runId: string) {
       role: 'user',
       parts: [{ text: JSON.stringify({
         kategoriPenghuni: complaint.tenant_category, judul: complaint.title,
+        lokasi: complaint.area_label ? `Area bersama: ${complaint.area_label}` : 'Kamar penghuni',
         deskripsi: complaint.description, [run.trigger === 'REOPEN' ? 'catatanPenghuni' : 'catatanOwner']: run.instruction,
       }) }],
     }]
