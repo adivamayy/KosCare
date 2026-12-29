@@ -97,7 +97,7 @@ export function ComplaintForm() {
     if (field) setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  async function addPhotos(files: File[]) {
+  async function addPhotos(files: File[], isFromCamera: boolean) {
     const room = PHOTO_MAX_COUNT - photos.length;
     const problems =
       files.length > room ? [`Maksimal ${PHOTO_MAX_COUNT} foto.`] : [];
@@ -106,7 +106,7 @@ export function ComplaintForm() {
     // Satu per satu, supaya ponsel tidak kehabisan memori.
     for (const file of files.slice(0, room)) {
       try {
-        const blob = await preparePhoto(file);
+        const blob = await preparePhoto(file, isFromCamera);
         const photo: Photo = {
           id: nextPhotoId.current++,
           blob,

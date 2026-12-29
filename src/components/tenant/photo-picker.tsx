@@ -1,8 +1,9 @@
 "use client";
 
-import { ImagePlus, X } from "lucide-react";
+import { Camera, ImagePlus, X } from "lucide-react";
 
 import { PHOTO_MAX_COUNT, PHOTO_TYPES } from "@/lib/tenant-complaints/photos";
+import { cn } from "@/lib/utils";
 
 export type Photo = {
   id: number;
@@ -11,6 +12,48 @@ export type Photo = {
   /** Terisi setelah berhasil diunggah, jadi tidak diunggah dua kali. */
   path?: string;
 };
+
+function PhotoInput({
+  isCamera = false,
+  className,
+  disabled,
+  describedBy,
+  onSelect,
+}: {
+  isCamera?: boolean;
+  className?: string;
+  disabled: boolean;
+  describedBy: string;
+  onSelect: (files: File[], isFromCamera: boolean) => void;
+}) {
+  const Icon = isCamera ? Camera : ImagePlus;
+  return (
+    <label
+      className={cn(
+        "flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 font-medium has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+        className,
+      )}
+    >
+      <input
+        type="file"
+        accept={PHOTO_TYPES.join(",")}
+        multiple={!isCamera}
+        capture={isCamera ? "environment" : undefined}
+        disabled={disabled}
+        aria-describedby={describedBy}
+        className="sr-only"
+        onChange={(event) => {
+          const files = Array.from(event.target.files ?? []);
+          // Supaya foto yang baru dihapus bisa dipilih lagi.
+          event.target.value = "";
+          if (files.length > 0) onSelect(files, isCamera);
+        }}
+      />
+      <Icon className="size-5" aria-hidden />
+      {isCamera ? "Ambil foto" : "Pilih foto"}
+    </label>
+  );
+}
 
 export function PhotoPicker({
   photos,
@@ -24,9 +67,10 @@ export function PhotoPicker({
   error: string | null;
   isPreparing: boolean;
   disabled: boolean;
-  onAdd: (files: File[]) => void;
+  onAdd: (files: File[], isFromCamera: boolean) => void;
   onRemove: (photo: Photo) => void;
 }) {
+  const describedBy = error ? "photo-hint photo-error" : "photo-hint";
   return (
     <fieldset disabled={disabled} className="space-y-2.5">
       <legend className="mb-2.5 font-medium">
@@ -59,29 +103,28 @@ export function PhotoPicker({
       )}
 
       {photos.length < PHOTO_MAX_COUNT && (
-        <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-4 py-3 text-center has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
-          <input
-            type="file"
-            multiple
-            accept={PHOTO_TYPES.join(",")}
-            disabled={isPreparing}
-            aria-describedby={error ? "photo-hint photo-error" : "photo-hint"}
-            className="sr-only"
-            onChange={(event) => {
-              const files = Array.from(event.target.files ?? []);
-              // Supaya foto yang baru dihapus bisa dipilih lagi.
-              event.target.value = "";
-              if (files.length > 0) onAdd(files);
-            }}
-          />
-          <span className="flex items-center gap-2 font-medium">
-            <ImagePlus className="size-5" aria-hidden />
-            {isPreparing ? "Menyiapkan foto..." : "Tambah foto"}
-          </span>
-          <span id="photo-hint" className="text-sm text-muted-foreground">
-            Maksimal {PHOTO_MAX_COUNT} foto, masing-masing 5 MB
-          </span>
-        </label>
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-2 pointer-coarse:grid-cols-2">
+            {/* Pemilih foto di sebagian Android tidak menawarkan kamera. */}
+            <PhotoInput
+              isCamera
+              className="hidden pointer-coarse:flex"
+              disabled={isPreparing}
+              describedBy={describedBy}
+              onSelect={onAdd}
+            />
+            <PhotoInput
+              disabled={isPreparing}
+              describedBy={describedBy}
+              onSelect={onAdd}
+            />
+          </div>
+          <p id="photo-hint" role="status" className="text-sm text-muted-foreground">
+            {isPreparing
+              ? "Menyiapkan foto..."
+              : `Maksimal ${PHOTO_MAX_COUNT} foto, masing-masing 5 MB`}
+          </p>
+        </div>
       )}
 
       {error && (
