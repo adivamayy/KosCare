@@ -12,5 +12,6 @@ export const {
   listComplaints,
   getComplaint,
   createComplaint,
+  uploadPhoto,
   confirmResolution,
 } = isMock ? mock : api;
