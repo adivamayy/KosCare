@@ -56,6 +56,9 @@ export async function POST(request: Request) {
     })
     if (error?.message === 'RATE_LIMITED') throw new ApiError(429, 'RATE_LIMITED', 'Maksimal 5 keluhan per jam')
     if (error?.message === 'NO_TENANCY') throw new ApiError(403, 'FORBIDDEN', 'Belum terdaftar di kamar')
+        if (error?.code === '23505' && error.message.includes('storage_path')) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Foto tidak valid')
+    }
     if (error) throw error
     const { data: run } = await admin.from('agent_runs').select('id')
       .eq('complaint_id', data.id).eq('status', 'QUEUED').maybeSingle()
