@@ -10,12 +10,18 @@ export class PhotoError extends Error {}
 /**
  * Menggambar ulang foto menjadi JPEG baru. Data EXIF, termasuk lokasi GPS,
  * tidak ikut tersalin, dan ukurannya jadi lebih kecil untuk diunggah.
+ *
+ * Foto yang baru diambil dari kamera tidak dibatasi ukuran aslinya, karena
+ * tenant tidak bisa mengaturnya. Hasil akhirnya tetap dicek.
  */
-export async function preparePhoto(file: File): Promise<Blob> {
+export async function preparePhoto(
+  file: File,
+  isFromCamera: boolean,
+): Promise<Blob> {
   if (!PHOTO_TYPES.includes(file.type)) {
     throw new PhotoError(`${file.name}: gunakan foto JPEG, PNG, atau WebP.`);
   }
-  if (file.size > MAX_BYTES) {
+  if (!isFromCamera && file.size > MAX_BYTES) {
     throw new PhotoError(`${file.name}: ukuran foto maksimal 5 MB.`);
   }
 
@@ -42,7 +48,7 @@ export async function preparePhoto(file: File): Promise<Blob> {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/jpeg", 0.85),
     );
-    if (!blob) throw new Error("Foto gagal dibuat ulang");
+    if (!blob || blob.size > MAX_BYTES) throw new Error("Foto gagal dibuat ulang");
     return blob;
   } catch {
     throw new PhotoError(`${file.name}: foto tidak bisa dibaca.`);
