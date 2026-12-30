@@ -71,16 +71,9 @@ export function formatDuration(ms: number) {
   return `${(ms / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} detik`;
 }
 
-const ANALYZE_ALL = "Analisis semua keluhan";
-
-/*
- * API saat ini memperlakukan semua instruksi sebagai "analisis keluhan yang
- * terbuka". Dua contoh lain dari PRD baru ditampilkan di mode data contoh,
- * supaya tombolnya tidak menjalankan hal yang berbeda dari tulisannya.
- */
-export const API_COMMANDS = [ANALYZE_ALL];
-export const MOCK_COMMANDS = [
-  ANALYZE_ALL,
+/** Contoh dari PRD. Dikenali oleh src/lib/agent/intent.ts. */
+export const API_COMMANDS = [
+  "Analisis semua keluhan",
   "Tampilkan keluhan urgent",
   "Riwayat kamar B12",
 ];

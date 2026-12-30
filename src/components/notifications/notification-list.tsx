@@ -26,8 +26,9 @@ function targetPath(portal: Portal, { entityType, entityId }: Notification) {
   if (portal === "tenant") {
     return `/tenant/keluhan/${encodeURIComponent(entityId)}`;
   }
-  // Halaman detail keluhan owner belum ada, jadi diarahkan ke daftarnya.
-  return entityType === "approval" ? "/owner/approval" : "/owner/keluhan";
+  return entityType === "approval"
+    ? "/owner/approval"
+    : `/owner/keluhan/${encodeURIComponent(entityId)}`;
 }
 
 const loadFirstPage = () => listNotifications();

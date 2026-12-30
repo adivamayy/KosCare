@@ -5,12 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RunCard } from "@/components/agent/run-card";
 import { Button } from "@/components/ui/button";
-import { isAgentMock, startRun } from "@/lib/agent-center";
+import { startRun } from "@/lib/agent-center";
 import { INSTRUCTION_LIMIT } from "@/lib/agent-center/contract";
-import { API_COMMANDS, MOCK_COMMANDS } from "@/lib/agent-center/labels";
+import { API_COMMANDS } from "@/lib/agent-center/labels";
 import { SessionError } from "@/lib/session";
-
-const SUGGESTED_COMMANDS = isAgentMock ? MOCK_COMMANDS : API_COMMANDS;
 
 type Message = { runId: string; instruction: string };
 
@@ -105,7 +103,7 @@ export function AgentCenter() {
           aria-label="Contoh instruksi"
           className="-mx-6 flex gap-2 overflow-x-auto px-6 py-1 sm:flex-wrap"
         >
-          {SUGGESTED_COMMANDS.map((command) => (
+          {API_COMMANDS.map((command) => (
             <Button
               key={command}
               type="button"
@@ -118,11 +116,9 @@ export function AgentCenter() {
             </Button>
           ))}
         </div>
-        {!isAgentMock && (
-          <p id="instruction-hint" className="text-sm text-muted-foreground">
-            Setiap instruksi menganalisis sampai 3 keluhan yang belum diproses.
-          </p>
-        )}
+        <p id="instruction-hint" className="text-sm text-muted-foreground">
+          Sekali analisis memproses sampai 3 keluhan yang masih terbuka.
+        </p>
         {error && (
           <p
             id="instruction-error"
@@ -146,13 +142,7 @@ export function AgentCenter() {
               isLocked ? "Agent sedang bekerja..." : "Tulis instruksi untuk agent"
             }
             aria-invalid={error ? true : undefined}
-            aria-describedby={
-              error
-                ? "instruction-error"
-                : isAgentMock
-                  ? undefined
-                  : "instruction-hint"
-            }
+            aria-describedby={error ? "instruction-error" : "instruction-hint"}
             onChange={(event) => {
               setDraft(event.target.value);
               setError(null);
