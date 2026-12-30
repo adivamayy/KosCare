@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/owner/confirm-dialog";
 import { TechnicianSearch } from "@/components/owner/technician-search";
 import { Button } from "@/components/ui/button";
 import { decideApproval } from "@/lib/owner-approvals/api";
@@ -12,10 +13,25 @@ import {
     formatDateTime,
 } from "@/lib/tenant-complaints/labels";
 
-const CONFIRM: Record<Decision, string> = {
-    APPROVE: "Setujui proposal ini? Work order akan dibuat.",
-    REJECT: "Tolak proposal ini?",
-    REVISE: "Minta AI merevisi proposal ini?",
+const CONFIRM: Record<
+  Decision,
+  { title: string; description: string; confirmLabel: string }
+> = {
+  APPROVE: {
+    title: "Setujui proposal ini?",
+    description: "Work order akan dibuat setelah disetujui.",
+    confirmLabel: "Setujui",
+  },
+  REJECT: {
+    title: "Tolak proposal ini?",
+    description: "Keluhan akan kembali ke status sudah ditinjau.",
+    confirmLabel: "Tolak proposal",
+  },
+  REVISE: {
+    title: "Minta revisi?",
+    description: "AI akan menyusun proposal baru berdasarkan catatanmu.",
+    confirmLabel: "Minta revisi",
+  },
 };
 
 export function ApprovalCard({
@@ -28,27 +44,31 @@ export function ApprovalCard({
     const [note, setNote] = useState("");
     const [message, setMessage] = useState("");
     const [isSending, setIsSending] = useState(false);
+    const [pending, setPending] = useState<Decision | null>(null);
+
     const { proposal } = approval;
     const { complaint } = proposal;
 
-    async function decide(decision: Decision) {
-        const trimmed = note.trim();
-        if (decision !== "APPROVE" && !trimmed) {
+    function ask(decision: Decision) {
+    if (decision !== "APPROVE" && !note.trim()) {
         setMessage("Catatan wajib diisi untuk tolak atau revisi.");
         return;
-        }
-        if (!window.confirm(CONFIRM[decision])) return;
+    }
+    setPending(decision);
+    }
 
-        setIsSending(true);
-        setMessage("");
-        try {
-        await decideApproval(approval, decision, trimmed);
+    async function decide(decision: Decision) {
+    setPending(null);
+    setIsSending(true);
+    setMessage("");
+    try {
+        await decideApproval(approval, decision, note.trim());
         setMessage("Keputusan tersimpan.");
         onDecided();
-        } catch (error) {
+    } catch (error) {
         setMessage(error instanceof Error ? error.message : "Gagal.");
         setIsSending(false);
-        }
+    }
     }
 
     const disabled = isSending || approval.expired;
@@ -57,8 +77,8 @@ export function ApprovalCard({
         <li className="space-y-3 rounded-xl border p-4">
         <div>
             <p className="text-xs text-muted-foreground">
-            {complaint.code} · Kamar {complaint.rooms?.number ?? "-"} ·{" "}
-            {CATEGORY_LABELS[proposal.serviceCategory]}
+                {complaint.code} · Kamar {complaint.rooms?.number ?? "-"} ·{" "}
+                {CATEGORY_LABELS[proposal.serviceCategory]}
             </p>
             <Link
             href={`/owner/keluhan/${complaint.id}`}
@@ -101,14 +121,14 @@ export function ApprovalCard({
         />
 
         <div className="flex flex-wrap gap-2">
-            <Button size="lg" disabled={disabled} onClick={() => decide("APPROVE")}>
+            <Button size="lg" disabled={disabled} onClick={() => ask("APPROVE")}>
             Setujui
             </Button>
             <Button
             size="lg"
             variant="outline"
             disabled={disabled}
-            onClick={() => decide("REVISE")}
+            onClick={() => ask("REVISE")}
             >
             Minta revisi
             </Button>
@@ -116,7 +136,7 @@ export function ApprovalCard({
             size="lg"
             variant="destructive"
             disabled={disabled}
-            onClick={() => decide("REJECT")}
+            onClick={() => ask("REJECT")}
             >
             Tolak
             </Button>
@@ -124,6 +144,15 @@ export function ApprovalCard({
         <p role="status" className="text-sm">
             {message}
         </p>
+
+        {pending && (
+            <ConfirmDialog
+                open
+                {...CONFIRM[pending]}
+                onCancel={() => setPending(null)}
+                onConfirm={() => decide(pending)}
+            />
+        )}
         </li>
     );
 }
