@@ -12,6 +12,20 @@ const schema = z.strictObject({
   startDate: z.iso.date(),
 })
 
+export async function GET() {
+  try {
+    const { supabase, propertyId } = await requireRole('owner')
+    const { data, error } = await supabase.from('tenants')
+      .select('id, startDate:start_date, profile:profiles(fullName:full_name, phone), room:rooms(number)')
+      .eq('property_id', propertyId).eq('status', 'ACTIVE')
+      .order('start_date', { ascending: false })
+    if (error) throw error
+    return ok({ items: data })
+  } catch (error) {
+    return fail(error)
+  }
+}
+
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request)
@@ -20,6 +34,11 @@ export async function POST(request: Request) {
     if (!body.success) throw new ApiError(400, 'VALIDATION_ERROR', 'Data penghuni tidak valid')
 
     const admin = createAdminClient()
+    const room = await admin.from('rooms').select('occupancy_status').eq('id', body.data.roomId).maybeSingle()
+    if (room.error) throw room.error
+    if (room.data?.occupancy_status === 'OCCUPIED') {
+      throw new ApiError(409, 'CONFLICT', 'Kamar sudah terisi')
+    }
     const temporaryPassword = randomBytes(12).toString('base64url')
     const created = await admin.auth.admin.createUser({
       email: body.data.email, password: temporaryPassword, email_confirm: true,
