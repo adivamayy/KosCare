@@ -4,6 +4,8 @@ import { requireRole } from '@/lib/auth'
 export async function GET(request: Request) {
   try {
     const { supabase } = await requireRole('owner')
+    const expired = await supabase.rpc('expire_approvals')   
+    if (expired.error) throw expired.error                     
     const status = new URL(request.url).searchParams.get('status') ?? 'PENDING'
     const { data, error } = await supabase.from('approval_requests')
       .select(`id, status, proposalVersion:proposal_version, expiresAt:expires_at, decisionNote:decision_note,
