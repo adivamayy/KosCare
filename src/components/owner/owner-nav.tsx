@@ -13,6 +13,8 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useUnreadCount } from "@/components/notifications/use-unread-count";
+import { UnreadBadge } from "@/components/owner/unread-badge";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
@@ -26,7 +28,13 @@ const ITEMS = [
     { href: "/owner/notifikasi", label: "Notifikasi", icon: Bell },
 ];
 
-export function NavList({ pathname }: { pathname?: string }) {
+export function NavList({
+  pathname,
+  unreadCount = 0,
+}: {
+  pathname?: string;
+  unreadCount?: number;
+}) {
     return (
         <nav aria-label="Navigasi owner">
         <ul className="space-y-1">
@@ -46,7 +54,10 @@ export function NavList({ pathname }: { pathname?: string }) {
                     isActive && "bg-muted font-semibold text-foreground",
                     )}
                 >
-                    <Icon className="size-4" aria-hidden />
+                    <span className="relative">
+                        <Icon className="size-4" aria-hidden />
+                        {href === "/owner/notifikasi" && <UnreadBadge count={unreadCount} />}
+                    </span>
                     {label}
                 </Link>
                 </li>
@@ -58,5 +69,5 @@ export function NavList({ pathname }: { pathname?: string }) {
 }
 
 export function OwnerNav() {
-    return <NavList pathname={usePathname()} />;
+    return <NavList pathname={usePathname()} unreadCount={useUnreadCount()} />;
 }
