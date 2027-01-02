@@ -4,16 +4,22 @@ import { Menu, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 
+import { useUnreadCount } from "@/components/notifications/use-unread-count";
+import { UnreadBadge } from "@/components/owner/unread-badge";
 import { Button } from "@/components/ui/button";
 
 export function OwnerDrawer({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const unreadCount = useUnreadCount();
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
         <Button variant="outline" size="icon-lg" aria-label="Buka menu">
-          <Menu aria-hidden />
+          <span className="relative">
+            <Menu aria-hidden />
+            <UnreadBadge count={unreadCount} />
+          </span>
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
