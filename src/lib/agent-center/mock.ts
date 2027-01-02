@@ -1,6 +1,12 @@
 import { SessionError } from "@/lib/session";
 
-import type { AgentRun, AgentStep, CreatedRun, PlanItem } from "./contract";
+import type {
+  AgentRun,
+  AgentStep,
+  CreatedRun,
+  PlanItem,
+  RunHistory,
+} from "./contract";
 
 /**
  * Agent tiruan selama POST dan GET /api/agent/runs belum ada. Semua data
@@ -197,4 +203,9 @@ export async function getRun(runId: string): Promise<AgentRun> {
   return isFinished
     ? { ...end, plan, steps }
     : { status: "RUNNING", plan, steps };
+}
+
+/** Mode data contoh tidak menyimpan riwayat. */
+export async function listRuns(): Promise<RunHistory> {
+  return { items: [] };
 }

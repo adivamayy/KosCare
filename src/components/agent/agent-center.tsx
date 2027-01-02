@@ -4,6 +4,7 @@ import { ArrowUp, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RunCard } from "@/components/agent/run-card";
+import { RunHistory } from "@/components/agent/run-history";
 import { Button } from "@/components/ui/button";
 import { startRun } from "@/lib/agent-center";
 import { INSTRUCTION_LIMIT } from "@/lib/agent-center/contract";
@@ -90,6 +91,12 @@ export function AgentCenter() {
           ))}
         </ol>
       )}
+
+      <RunHistory
+        hiddenIds={messages.map((message) => message.runId)}
+        canRepeat={!isLocked}
+        onRepeat={send}
+      />
 
       <form
         onSubmit={(event) => {

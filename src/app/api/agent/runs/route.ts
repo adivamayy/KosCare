@@ -71,6 +71,35 @@ async function runBatch(db: Admin, parentId: string, owner: Owner, instruction: 
   }
 }
 
+const listSchema = z.strictObject({
+  cursor: z.iso.datetime({ offset: true }).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+})
+
+/** Riwayat instruksi owner, terbaru dulu. Run anak dan run otomatis tidak ikut. */
+export async function GET(request: Request) {
+  try {
+    const { supabase, userId, propertyId } = await requireRole('owner')
+    const params = listSchema.safeParse(Object.fromEntries(new URL(request.url).searchParams))
+    if (!params.success) throw new ApiError(400, 'VALIDATION_ERROR', 'Filter tidak valid')
+    const { cursor, limit } = params.data
+
+    let query = supabase.from('agent_runs')
+      .select('id, instruction, status, createdAt:created_at')
+      .eq('property_id', propertyId).eq('requested_by', userId)
+      .eq('trigger', 'INSTRUCTION').is('parent_run_id', null).not('instruction', 'is', null)
+      .order('created_at', { ascending: false }).limit(limit + 1)
+    if (cursor) query = query.lt('created_at', cursor)
+    const { data, error } = await query
+    if (error) throw error
+
+    const items = data.slice(0, limit)
+    return ok({ items, nextCursor: data.length > limit ? items[items.length - 1].createdAt : null })
+  } catch (error) {
+    return fail(error)
+  }
+}
+
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request)

@@ -61,3 +61,17 @@ export type AgentRun = z.infer<typeof agentRunSchema>;
 export function isWorking(status: RunStatus) {
   return status === "QUEUED" || status === "RUNNING";
 }
+
+export const runHistorySchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      instruction: z.string(),
+      status: z.enum(RUN_STATUSES),
+      createdAt: z.string(),
+    }),
+  ),
+  nextCursor: z.string().nullish(),
+});
+export type RunHistory = z.infer<typeof runHistorySchema>;
+export type RunHistoryItem = RunHistory["items"][number];
