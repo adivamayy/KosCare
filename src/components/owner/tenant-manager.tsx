@@ -18,9 +18,10 @@ export function TenantManager() {
   const [account, setAccount] = useState({ email: "", password: "" });
   const [isSaving, setIsSaving] = useState(false);
 
-    // Hanya kamar berstatus kosong yang boleh dipilih.
-  const availableRooms =
-    rooms.data?.filter((room) => room.occupancyStatus === "AVAILABLE") ?? [];
+    const taken = new Set(tenants.data?.map((tenant) => tenant.room.number));
+    const freeRooms = (rooms.data ?? []).filter(
+    (room) => room.occupancyStatus !== "OCCUPIED" && !taken.has(room.number),
+    );
 
   async function submit(form: HTMLFormElement) {
     const values = new FormData(form);
@@ -38,7 +39,6 @@ export function TenantManager() {
       setAccount({ email, password: result.temporaryPassword });
       form.reset();
       tenants.retry();
-      rooms.retry();
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : "Gagal.");
     } finally {
@@ -82,12 +82,8 @@ export function TenantManager() {
           maxLength={20}
         />
         <select className={FIELD} name="roomId" aria-label="Kamar" required>
-          <option value="">
-            {rooms.data && availableRooms.length === 0
-              ? "Tidak ada kamar kosong"
-              : "Pilih kamar"}
-          </option>
-          {availableRooms.map((room) => (
+          <option value="">Pilih kamar</option>
+          {freeRooms.map((room) => (
             <option key={room.id} value={room.id}>
               Kamar {room.number}
             </option>
@@ -133,7 +129,7 @@ export function TenantManager() {
         <TenantCard
             key={tenant.id}
             tenant={tenant}
-            rooms={rooms.data ?? []}
+            rooms={freeRooms}
             onChanged={tenants.retry}
         />
         ))}

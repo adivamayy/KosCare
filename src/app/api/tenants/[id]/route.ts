@@ -27,10 +27,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const now = new Date().toISOString()
     let change: Record<string, string>
     if ('roomId' in body.data) {
-      const room = await db.from('rooms').select('id')
+      const room = await db.from('rooms').select('id, occupancy_status')
         .eq('id', body.data.roomId).eq('property_id', propertyId).maybeSingle()
       if (room.error) throw room.error
-      if (!room.data) throw new ApiError(404, 'NOT_FOUND', 'Kamar tidak ditemukan')
+      if (!room.data) throw new ApiError(404, 'NOT_FOUND', 'Kamar tidak ditemukan')if (room.data.occupancy_status === 'OCCUPIED') {
+        throw new ApiError(409, 'CONFLICT', 'Kamar sudah terisi')
+        }
       change = { room_id: body.data.roomId }
     } else {
       if (body.data.endDate < tenant.start_date) {
