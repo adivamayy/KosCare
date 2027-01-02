@@ -133,7 +133,12 @@ export function ApprovalCard({
         />
 
         <div className="flex flex-wrap gap-2">
-            <Button size="lg" disabled={disabled} onClick={() => ask("APPROVE")}>
+            <Button
+          size="lg"
+          className="bg-[#0b6b4a] hover:bg-[#09563b]"
+          disabled={disabled}
+          onClick={() => ask("APPROVE")}
+        >
             Setujui
             </Button>
             <Button

@@ -50,8 +50,8 @@ export function NavList({
                     href={href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted",
-                    isActive && "bg-muted font-semibold text-foreground",
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent",
+                    isActive && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground",
                     )}
                 >
                     <span className="relative">
