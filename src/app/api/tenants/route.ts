@@ -12,6 +12,20 @@ const schema = z.strictObject({
   startDate: z.iso.date(),
 })
 
+export async function GET() {
+  try {
+    const { supabase, propertyId } = await requireRole('owner')
+    const { data, error } = await supabase.from('tenants')
+      .select('id, startDate:start_date, profile:profiles(fullName:full_name, phone), room:rooms(number)')
+      .eq('property_id', propertyId).eq('status', 'ACTIVE')
+      .order('start_date', { ascending: false })
+    if (error) throw error
+    return ok({ items: data })
+  } catch (error) {
+    return fail(error)
+  }
+}
+
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request)
