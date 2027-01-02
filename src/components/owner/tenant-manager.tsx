@@ -7,6 +7,7 @@ import { useLiveData } from "@/components/tenant/use-live-data";
 import { Button } from "@/components/ui/button";
 import { listRooms } from "@/lib/owner-rooms";
 import { createTenant, listTenants } from "@/lib/owner-tenants";
+import { TenantCard } from "@/components/owner/tenant-card";
 
 const FIELD = "h-9 w-full rounded-lg border bg-background px-3 text-sm";
 
@@ -16,6 +17,10 @@ export function TenantManager() {
   const [message, setMessage] = useState("");
   const [account, setAccount] = useState({ email: "", password: "" });
   const [isSaving, setIsSaving] = useState(false);
+
+    // Hanya kamar berstatus kosong yang boleh dipilih.
+  const availableRooms =
+    rooms.data?.filter((room) => room.occupancyStatus === "AVAILABLE") ?? [];
 
   async function submit(form: HTMLFormElement) {
     const values = new FormData(form);
@@ -33,6 +38,7 @@ export function TenantManager() {
       setAccount({ email, password: result.temporaryPassword });
       form.reset();
       tenants.retry();
+      rooms.retry();
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : "Gagal.");
     } finally {
@@ -76,8 +82,12 @@ export function TenantManager() {
           maxLength={20}
         />
         <select className={FIELD} name="roomId" aria-label="Kamar" required>
-          <option value="">Pilih kamar</option>
-          {rooms.data?.map((room) => (
+          <option value="">
+            {rooms.data && availableRooms.length === 0
+              ? "Tidak ada kamar kosong"
+              : "Pilih kamar"}
+          </option>
+          {availableRooms.map((room) => (
             <option key={room.id} value={room.id}>
               Kamar {room.number}
             </option>
@@ -120,13 +130,12 @@ export function TenantManager() {
       {!tenants.data && !tenants.error && <CardSkeletons />}
       <ul className="space-y-2">
         {tenants.data?.map((tenant) => (
-          <li key={tenant.id} className="rounded-xl border p-4">
-            <p className="font-medium">{tenant.profile.fullName}</p>
-            <p className="text-sm text-muted-foreground">
-              Kamar {tenant.room.number} · Masuk {tenant.startDate}
-              {tenant.profile.phone && ` · ${tenant.profile.phone}`}
-            </p>
-          </li>
+        <TenantCard
+            key={tenant.id}
+            tenant={tenant}
+            rooms={rooms.data ?? []}
+            onChanged={tenants.retry}
+        />
         ))}
       </ul>
     </section>

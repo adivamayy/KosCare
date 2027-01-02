@@ -9,6 +9,7 @@ const tenantSchema = z.object({
   room: z.object({ number: z.string() }),
 });
 
+export type Tenant = z.infer<typeof tenantSchema>;
 export async function listTenants() {
   const response = await fetch("/api/tenants", { cache: "no-store" });
   if (!response.ok) throw new ComplaintError(response.status);
@@ -28,4 +29,19 @@ export async function createTenant(data: Record<string, unknown>) {
     throw new Error(body?.error?.message ?? "Gagal menambah penghuni.");
   }
   return z.object({ temporaryPassword: z.string() }).parse(body.data);
+}
+
+export async function updateTenant(
+  id: string,
+  data: { roomId: string } | { status: "ENDED"; endDate: string },
+) {
+  const response = await fetch(`/api/tenants/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (response.ok) return;
+
+  const body = await response.json().catch(() => null);
+  throw new Error(body?.error?.message ?? "Gagal mengubah data penghuni.");
 }
