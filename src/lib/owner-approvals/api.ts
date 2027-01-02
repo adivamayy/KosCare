@@ -44,3 +44,21 @@ export async function decideApproval(
       "Keputusan gagal dikirim.",
   );
 }
+
+/**
+ * Backend baru menandai EXPIRED saat ada keputusan yang masuk.
+ * REJECT tanpa catatan aman: tidak bisa menyetujui atau menolak apa pun.
+ */
+export async function closeExpiredApproval(approval: Approval) {
+  try {
+    await decideApproval(approval, "REJECT", "");
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === DECISION_ERRORS.APPROVAL_EXPIRED
+    ) {
+      return;
+    }
+    throw error;
+  }
+}
