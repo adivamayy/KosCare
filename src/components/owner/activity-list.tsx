@@ -15,18 +15,20 @@ import { formatDateTime } from "@/lib/tenant-complaints/labels";
 const ACTORS = { user: "Pengguna", agent: "AI Agent", system: "Sistem" };
 
 const ACTIONS: Record<string, string> = {
-  "complaint.create": "Keluhan dibuat",
-  "complaint.triage": "Triage dikoreksi",
-  "complaint.confirm": "Penyelesaian dikonfirmasi",
-  "complaint.reject": "Keluhan ditolak",
-  "complaint.close": "Keluhan ditutup",
-  "proposal.update": "Proposal diubah",
-  "approval.request": "Persetujuan diminta",
-  "approval.decide": "Proposal diputuskan",
-  "work_order.confirm": "Jadwal dikonfirmasi",
-  "work_order.start": "Pekerjaan dimulai",
-  "work_order.complete": "Pekerjaan selesai",
-  "work_order.cancel": "Work order dibatalkan",
+    "complaint.create": "Keluhan dibuat",
+    "complaint.triage": "Triage dikoreksi",
+    "complaint.confirm": "Penyelesaian dikonfirmasi",
+    "complaint.reject": "Keluhan ditolak",
+    "complaint.close": "Keluhan ditutup",
+    "proposal.update": "Proposal diubah",
+    "approval.request": "Persetujuan diminta",
+    "approval.decide": "Proposal diputuskan",
+    "work_order.confirm": "Jadwal dikonfirmasi",
+    "work_order.start": "Pekerjaan dimulai",
+    "work_order.complete": "Pekerjaan selesai",
+    "work_order.cancel": "Work order dibatalkan",
+    "room.create": "Kamar ditambahkan",
+    "room.update": "Kamar diubah",
 };
 
 const FILTERS = [
