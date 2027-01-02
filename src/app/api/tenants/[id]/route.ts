@@ -30,7 +30,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const room = await db.from('rooms').select('id, occupancy_status')
         .eq('id', body.data.roomId).eq('property_id', propertyId).maybeSingle()
       if (room.error) throw room.error
-      if (!room.data) throw new ApiError(404, 'NOT_FOUND', 'Kamar tidak ditemukan')if (room.data.occupancy_status === 'OCCUPIED') {
+      if (!room.data) throw new ApiError(404, 'NOT_FOUND', 'Kamar tidak ditemukan')
+        if (room.data.occupancy_status === 'OCCUPIED') {
         throw new ApiError(409, 'CONFLICT', 'Kamar sudah terisi')
         }
       change = { room_id: body.data.roomId }
