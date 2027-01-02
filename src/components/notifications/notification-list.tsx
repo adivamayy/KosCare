@@ -13,6 +13,7 @@ import { useLiveData } from "@/components/tenant/use-live-data";
 import { Button } from "@/components/ui/button";
 import {
   listNotifications,
+  markAllAsRead,
   markAsRead,
   type Notification,
 } from "@/lib/notifications";
@@ -36,6 +37,8 @@ const loadFirstPage = () => listNotifications();
 export function NotificationList({ portal }: { portal: Portal }) {
   const { data, error, isLoading, retry } = useLiveData(loadFirstPage);
   // Ditandai di layar lebih dulu, tanpa menunggu pembaruan berikutnya.
+  const [isReadingAll, setIsReadingAll] = useState(false);
+  const [allReadAt, setAllReadAt] = useState("");
   const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
   const [older, setOlder] = useState<Notification[]>([]);
   const [olderCursor, setOlderCursor] = useState<string | null>();
@@ -64,6 +67,25 @@ export function NotificationList({ portal }: { portal: Portal }) {
       setActionError(toComplaintError(cause).message);
     }
   }
+
+  async function readAll() {
+    setIsReadingAll(true);
+    setActionError(null);
+    try {
+      await markAllAsRead();
+      // Notifikasi yang lebih lama dari saat ini dianggap sudah dibaca.
+      setAllReadAt(new Date().toISOString());
+    } catch (cause) {
+      setActionError(toComplaintError(cause).message);
+    } finally {
+      setIsReadingAll(false);
+    }
+  }
+
+  const isNew = (item: Notification) =>
+    !item.readAt &&
+    !readIds.has(item.id) &&
+    !(allReadAt && Date.parse(item.createdAt) <= Date.parse(allReadAt));
 
   async function loadMore() {
     if (!cursor) return;
@@ -101,9 +123,21 @@ export function NotificationList({ portal }: { portal: Portal }) {
           Perubahan status laporan akan muncul di sini.
         </EmptyState>
       )}
+      {items.length > 0 && (
+        <div className="flex justify-end">
+          <Button
+            variant="outline"
+            className="h-11 px-3"
+            onClick={readAll}
+            disabled={isReadingAll || !items.some(isNew)}
+          >
+            {isReadingAll ? "Memproses..." : "Baca semua"}
+          </Button>
+        </div>
+      )}
       <ul className="divide-y">
         {items.map((item) => {
-          const isUnread = !item.readAt && !readIds.has(item.id);
+          const isUnread = isNew(item);
           return (
             <li key={item.id} className="flex items-center gap-2 py-1">
               <Link
@@ -116,7 +150,9 @@ export function NotificationList({ portal }: { portal: Portal }) {
                 <p
                   className={cn(
                     "[overflow-wrap:anywhere]",
-                    isUnread && "font-semibold",
+                    isUnread
+                      ? "font-semibold text-foreground"
+                      : "text-muted-foreground",
                   )}
                 >
                   {item.message}
@@ -128,16 +164,6 @@ export function NotificationList({ portal }: { portal: Portal }) {
                   {formatDateTime(item.createdAt)}
                 </p>
               </Link>
-              {isUnread && (
-                <Button
-                  variant="ghost"
-                  className="h-11 px-3"
-                  aria-label={`Tandai dibaca: ${item.message}`}
-                  onClick={() => read(item.id)}
-                >
-                  Tandai dibaca
-                </Button>
-              )}
             </li>
           );
         })}

@@ -26,7 +26,7 @@ export function OwnerDrawer({ children }: { children: React.ReactNode }) {
         <Dialog.Overlay className="fixed inset-0 z-20 bg-black/40" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 left-0 z-30 w-64 overflow-y-auto bg-background p-4 font-[family-name:var(--font-geist-sans)]"
+          className="fixed inset-y-0 left-0 z-30 w-64 overflow-y-auto bg-sidebar p-4 text-sidebar-foreground"
           onClick={(event) => {
             if ((event.target as HTMLElement).closest("a")) setOpen(false);
           }}

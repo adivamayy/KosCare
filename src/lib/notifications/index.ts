@@ -56,3 +56,8 @@ export function onNotificationsChanged(listener: () => void) {
   window.addEventListener(CHANGED_EVENT, listener);
   return () => window.removeEventListener(CHANGED_EVENT, listener);
 }
+
+export async function markAllAsRead() {
+  await request("/api/notifications/read-all", z.unknown(), { method: "POST" });
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
