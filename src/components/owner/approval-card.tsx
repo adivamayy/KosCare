@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/owner/confirm-dialog";
 import { TechnicianSearch } from "@/components/owner/technician-search";
 import { Button } from "@/components/ui/button";
-import { decideApproval } from "@/lib/owner-approvals/api";
+import { closeExpiredApproval, decideApproval } from "@/lib/owner-approvals/api";
 import type { Approval, Decision } from "@/lib/owner-approvals/contract";
 import {
     CATEGORY_LABELS,
@@ -69,6 +69,18 @@ export function ApprovalCard({
         setMessage(error instanceof Error ? error.message : "Gagal.");
         setIsSending(false);
     }
+    }
+
+    async function closeExpired() {
+        setIsSending(true);
+        setMessage("");
+        try {
+            await closeExpiredApproval(approval);
+            onDecided();
+        } catch (error) {
+            setMessage(error instanceof Error ? error.message : "Gagal.");
+            setIsSending(false);
+        }
     }
 
     const disabled = isSending || approval.expired;
@@ -141,6 +153,11 @@ export function ApprovalCard({
             Tolak
             </Button>
         </div>
+        {approval.expired && (
+            <Button size="lg" disabled={isSending} onClick={closeExpired}>
+                Tutup proposal kedaluwarsa
+            </Button>
+        )}
         <p role="status" className="text-sm">
             {message}
         </p>
